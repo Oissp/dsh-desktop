@@ -56,6 +56,25 @@ overrides:
   'brace-expansion@1': 1.1.21 # minimatch 3.1.5 声明 ^1.1.7
   'brace-expansion@2': 2.1.7 # minimatch 5.1.9 / 9.0.9 声明 ^2.0.1
   'brace-expansion@5': 5.0.12 # minimatch 10.2.6 声明 ^5
+  # minimatch 四个副本里 10.2.6 / 9.0.9 / 5.1.9 落在 GHSA-g3hv-75wg-m249
+  # （>=7.0.0 <11.0.1，medium：globParts 放大二次方复杂度）区间内。全链只在构建期
+  # （electron-builder → app-builder-lib 的文件过滤、@electron/universal 的
+  # allowList、filelist 的 glob 匹配），不进 .deb。
+  # 用 `包@主版本` 逐个钉，理由同上：不能写全局 `minimatch: 11.0.9`——3.1.5 的
+  # ^3 收不下 11.x。11.0.x 仍是双格式（CJS + ESM）、同时导出
+  # minimatch / Minimatch / match / filter / defaults，partial 与 matchBase 选项
+  # 也照旧，三处调用点（app-builder-lib filter.js 的 pattern.match(path, partial)、
+  # @electron/universal 的 minimatch(path, glob, {matchBase:true})、filelist 的
+  # minimatch.match(files, pat)）全部兼容。
+  'minimatch@10': 11.0.9 # app-builder-lib 声明 ^10.2.5（同一份文件过滤逻辑）
+  'minimatch@9': 11.0.9 # @electron/universal 声明 ^9.0.3（macOS asar 合并，本项目不出 mac）
+  'minimatch@5': 11.0.9 # filelist 1.0.6 声明 ^5.0.1（jake → app-builder-lib）
+  # joi 18.2.9 落在 GHSA-4528-x5fx-h6hg（>=18.0.0 <18.3.1，high：
+  # string().email({multiple:true}) 的 split 二次方复杂度）区间内。wait-on 声明
+  # ^18.2.9，18.3.2 收得下。wait-on 只在 dev 链（pnpm dev:electron 等端口），且
+  # 只用 Joi.object/.array/.string/.number/.boolean/.function，不碰 email 校验；
+  # 仍是构建期闭包，不进 .deb。
+  joi: 18.3.2 # wait-on ^18.2.9
   # ↓ 这两条父包是**精确 pin**，override 是唯一的杠杆（背离声明区间，理由见行内）：
   fflate: 0.8.3 # @deepseek-ai/libreoffice-kit 精确锁 0.8.2，且上游最新的 0.1.2
   # 仍锁 0.8.2（畸形 ZIP64 → unzipSync 死循环）。顺带把 dsh-session-log-export
