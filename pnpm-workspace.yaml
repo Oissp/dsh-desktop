@@ -37,17 +37,17 @@ overrides:
   # 两者自身现也入告警：3.1.6 authority injection via unvalidated port；3.1.8 起
   # <3.1.9 全区间命中 GHSA-w74x-v6f9-j3xg / GHSA-wjr9-j795-jxcr / GHSA-xhq7-xmqj-769h /
   # GHSA-333x-w4r6-6crp，2026-10-23 同批发布）
-  ip-address: 10.7.3 # express-rate-limit ^10.2.0；isLinkLocal 前缀过宽 / NAT64 分类缺失
+  ip-address: 10.7.7 # express-rate-limit ^10.2.0；isLinkLocal 前缀过宽 / NAT64 分类缺失
   # （替换旧钉 10.5.1——10.5.1 自身现也入告警 <=10.7.0：isInSubnet/isHostInSubnet 跨地址族
   # 比较让白名单放进区间外地址、Address6 诊断串长度无上限可被超长输入拖死）
   js-yaml: 4.3.2 # cordis-plugin-include ^4.1.0；空 merge 源把 CPU 打满（high）
-  qs: 6.16.0 # express ^6.14.0 / body-parser ^6.15.2；DoS
-  hono: 4.13.12 # @hono/node-server peer ^4 / mcp sdk ^4.11.4；查询串 / parseBody，现为
+  qs: 6.17.1 # express ^6.14.0 / body-parser ^6.15.2；DoS
+  hono: 4.13.23 # @hono/node-server peer ^4 / mcp sdk ^4.11.4；查询串 / parseBody，现为
   # jsx 边界组件不转义字符串（XSS，<4.13.7）；旧钉 4.13.5 已入告警区间
   '@xmldom/xmldom': 0.9.12 # plist 3.1.1 声明 ^0.9.10，正好收得下（9 条告警的来源）
   # ↓ 以下四条是 dev / 构建期闭包（不进 .deb），Dependabot 的安全更新同样开不出 PR
   # ——父包（wait-on / app-builder-lib）都已是各自最新，抬不动；到期不修同样会一直挂告警：
-  axios: 1.20.0 # wait-on ^1.18.1；10 条告警（4 high：HTTP/2 适配器绕过 DNS/proxy、
+  axios: 1.22.0 # wait-on ^1.18.1；10 条告警（4 high：HTTP/2 适配器绕过 DNS/proxy、
   # toFormData 原型污染、继承 createConnection 劫持 socket、fetch 适配器不守 maxRedirects）
   # ↓ brace-expansion 三份副本各自按条目声明区间钉住（`{a},b}` 重写二次方复杂度，medium；
   # 1.x/2.x 另有 2 条 high：GHSA-6j4f-fj2g-mc7p、GHSA-qhr7-859c-m2p7，均为构建期闭包）。
@@ -66,9 +66,9 @@ overrides:
   # 也照旧，三处调用点（app-builder-lib filter.js 的 pattern.match(path, partial)、
   # @electron/universal 的 minimatch(path, glob, {matchBase:true})、filelist 的
   # minimatch.match(files, pat)）全部兼容。
-  'minimatch@10': 11.0.9 # app-builder-lib 声明 ^10.2.5（同一份文件过滤逻辑）
-  'minimatch@9': 11.0.9 # @electron/universal 声明 ^9.0.3（macOS asar 合并，本项目不出 mac）
-  'minimatch@5': 11.0.9 # filelist 1.0.6 声明 ^5.0.1（jake → app-builder-lib）
+  'minimatch@10': 11.0.10 # app-builder-lib 声明 ^10.2.5（同一份文件过滤逻辑）
+  'minimatch@9': 11.0.10 # @electron/universal 声明 ^9.0.3（macOS asar 合并，本项目不出 mac）
+  'minimatch@5': 11.0.10 # filelist 1.0.6 声明 ^5.0.1（jake → app-builder-lib）
   # joi 18.2.9 落在 GHSA-4528-x5fx-h6hg（>=18.0.0 <18.3.1，high：
   # string().email({multiple:true}) 的 split 二次方复杂度）区间内。wait-on 声明
   # ^18.2.9，18.3.2 收得下。wait-on 只在 dev 链（pnpm dev:electron 等端口），且
@@ -86,8 +86,8 @@ overrides:
   proxy-addr: 2.0.8 # express 5.2.1 声明 ^2.0.7；IPv4-mapped 地址 IP 欺骗（critical）
   http-cache-semantics: 4.3.0 # cacheable-request 7/13 声明 ^4.2.0；max-stale 信息泄露（high）
   compression: 1.8.2 # dsh-host-webserver 0.2.1-alpha.2 声明 ^1.8.1；内存 DoS（high）
-  '@modelcontextprotocol/sdk': 1.32.1 # @google/genai / pi-ai 声明 ^1.25.2；OAuth 客户端
-  # 向 MCP server 指定的授权服务器泄露凭据（high）。1.31.0 起修复，取区间内最新 1.32.1。
+  '@modelcontextprotocol/sdk': 1.32.2 # @google/genai / pi-ai 声明 ^1.25.2；OAuth 客户端
+  # 向 MCP server 指定的授权服务器泄露凭据（high）。1.31.0 起修复，取区间内最新 1.32.2。
   # ↓↓ 2026-10-23 那一批（8 条）——全部是 dsh 0.2.1-rc.3 闭包内**精确 pin** 的传递依赖，
   # Dependabot 同样开不出 PR（父包 @deepseek-ai/dsh-mcp-client / 50 个 dsh-* 包 /
   # dsh-http-proxy 都是精确 pin，唯一杠杆就是 override）。这三条都**背离声明区间**。
@@ -113,7 +113,7 @@ overrides:
   # peer，由 pnpm 的 peer 解析决定指向哪份副本。实测：只加 `undici@7` 会让
   # openai 的 peer 从 8.12.3 掉到 7.30.1（跨主版本降级，且它会 `import
   # { Agent, ProxyAgent } from 'undici'`）；同时加 `undici@6` 则会掉到 6.29.1。
-  # 父包选择器只改自己那条边，openai 继续用 dsh 闭包里的 8.12.3：
+  # 父包选择器只改自己那条边，openai 继续用 dsh 闭包里的 8.14.0：
   'node-gyp>undici': 6.29.1 # electron-builder → app-builder-lib → @electron/rebuild
   # → node-gyp 12.4.0 声明 ^6.25.0。dev-only 构建期闭包，不进 .deb，但 Dependabot
   # 会扫 lockfile 里解析出的 6.28.1。6.29.1 是 6.x 的修复线：content-encodings
@@ -123,7 +123,23 @@ overrides:
   # optionalDependencies 声明 ^7.24.4（下载器，构建期闭包，不进 .deb）。7.29.1
   # 命中三条：content-encodings DoS（high, >=7.18.0）、EventSource 无界内存
   # （>=7.0.0）、SRI 非小写算法令牌绕过（>=7.15.0）。7.30.1 全部修复，落在 ^7.24.4 内。
-  'undici@8': 8.12.3 # dsh-http-proxy / dsh-web-fetch-http 精确锁 8.11.2，落在
+  'undici@8': 8.14.0 # dsh-http-proxy / dsh-web-fetch-http 精确锁 8.11.2，落在
   # >=8.0.0 <8.12.2 区间（1 high + 2 moderate：未处理 content-encodings 错误 DoS、
   # 无界内存 DoS、SRI 非 loopback 绕过）。openai 通过 peerDependencies 声明
-  # `>=5 <9`，8.12.3 在区间内。8.12.2 起已修，取区间内最新 8.12.3。
+  # `>=5 <9`，8.14.0 在区间内。8.12.2 起已修，取区间内最新 8.14.0。
+  # ↓↓ 2026-12-02 那一批（23 条）——tar 20 条 + cross-spawn 2 条 + ws 1 条，全部落在
+  # dsh 出厂闭包内。cross-spawn / ws 与 tar 的 1 条告警可在父包声明区间内修复；
+  # tar 其余 19 条修复线在 >=8.0.0，见下方 tar 条目说明为何**暂时不能跟**。
+  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22，区间内 patch（Dependabot 的 #45
+  # 就是这个版本，仅覆盖 GHSA-p96f-8xj2-g85p 这 1 条）。其余 19 条 tar 告警
+  # （symlink 逃逸 / PAX 注入 / DoS）修复线在 >=8.0.0，**不能跟**：实测 tar 8.0
+  # 起改为纯 ESM 且 t() 返回 Promise，不再返回可 pipeline 的 Parser 流；而
+  # dsh-upstream-skills 的 readArchive 用 `t({ strict, onReadEntry })` +
+  # pipeline(archive, parser) 的 7.x 流式 API 消费 tar，8.x 下直接抛
+  # "list needs input, or file and fs"，引擎的技能包解析功能即坏。等 dsh 上游
+  # 适配 tar 8（关注 sync-dsh 每日检测）后再把本条抬到 8.x；在那之前发版审计
+  # 会剩这 19 条拦路，需走 build-release 的 dispatch skip_audit 放行。
+  cross-spawn: 7.1.2 # @modelcontextprotocol/client（被上面钉 2.3.0）声明 ^7.0.5；
+  # 2 条告警（critical：GHSA-ghv9-86vm-4v8m Windows 批处理命令注入），>=7.1.0 修复。
+  ws: 8.23.1 # dsh-experimental-inspector 声明 ^8.21.3；GHSA-37g9-w4hg-h9qr
+  # （high：自动 pong 无界内存 DoS），>=8.23.0 修复。
