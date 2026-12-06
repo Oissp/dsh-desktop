@@ -136,7 +136,9 @@ export class DshClient {
   async probeReady(): Promise<boolean> {
     if (!this.authCookie) return false
     try {
-      await this.request('session/modelCatalog', {})
+      // alpha.3 起模型目录迁到 models Remote 命名空间
+      // （docs/upgrade-guide/v0.2.3-alpha.3/models-remote）：session/modelCatalog → models/catalog。
+      await this.request('models/catalog', {})
       return true
     } catch {
       return false
@@ -169,7 +171,7 @@ export class DshClient {
     let attachedSessions = 0
     let canOpenPath = false
     try {
-      const catalog = await this.request<{ default?: { provider?: string; model?: string } }>('session/modelCatalog', {})
+      const catalog = await this.request<{ default?: { provider?: string; model?: string } }>('models/catalog', {})
       provider = catalog.default?.provider
       model = catalog.default?.model
     } catch {
@@ -182,7 +184,9 @@ export class DshClient {
       // 列表不可用不影响描述
     }
     try {
-      canOpenPath = Boolean(await this.request<boolean>('session/canOpenWorkspacePath', {}))
+      // alpha.3 起 desktopFiles Remote 取代 session/canOpenWorkspacePath
+      // （docs/upgrade-guide/v0.2.3-alpha.3/desktop-files-remote），同形：无参 → boolean。
+      canOpenPath = Boolean(await this.request<boolean>('desktopFiles/canOpen', {}))
     } catch {
       // 忽略
     }
@@ -213,7 +217,7 @@ export class DshClient {
     groups: Array<{ id: string; name: string; models: Array<{ id: string; name: string; description?: string; reasoning?: unknown }> }>
     failures: unknown[]
   }> {
-    return this.request('session/modelCatalog', {})
+    return this.request('models/catalog', {})
   }
 
   credentialsSet(payload: { ref: string; value: string }): Promise<void> {
