@@ -128,17 +128,21 @@ overrides:
   # 无界内存 DoS、SRI 非 loopback 绕过）。openai 通过 peerDependencies 声明
   # `>=5 <9`，8.14.0 在区间内。8.12.2 起已修，取区间内最新 8.14.0。
   # ↓↓ 2026-12-02 那一批（23 条）——tar 20 条 + cross-spawn 2 条 + ws 1 条，全部落在
-  # dsh 出厂闭包内。cross-spawn / ws 与 tar 的 1 条告警可在父包声明区间内修复；
-  # tar 其余 19 条修复线在 >=8.0.0，见下方 tar 条目说明为何**暂时不能跟**。
-  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22，区间内 patch（Dependabot 的 #45
-  # 就是这个版本，仅覆盖 GHSA-p96f-8xj2-g85p 这 1 条）。其余 19 条 tar 告警
-  # （symlink 逃逸 / PAX 注入 / DoS）修复线在 >=8.0.0，**不能跟**：实测 tar 8.0
-  # 起改为纯 ESM 且 t() 返回 Promise，不再返回可 pipeline 的 Parser 流；而
-  # dsh-upstream-skills 的 readArchive 用 `t({ strict, onReadEntry })` +
-  # pipeline(archive, parser) 的 7.x 流式 API 消费 tar，8.x 下直接抛
-  # "list needs input, or file and fs"，引擎的技能包解析功能即坏。等 dsh 上游
-  # 适配 tar 8（关注 sync-dsh 每日检测）后再把本条抬到 8.x；在那之前发版审计
-  # 会剩这 19 条拦路，需走 build-release 的 dispatch skip_audit 放行。
+  # dsh 出厂闭包内。cross-spawn / ws 可在父包声明区间内修复；tar 则不能。
+  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22。截至 dsh 0.3.0-alpha.1/2026-12-12，
+  # 7.5.24 是 7.x 最新版，22 条 tar 告警（21 high + 1 moderate：symlink 逃逸 /
+  # PAX 注入 / DoS，含 GHSA-p96f-8xj2-g85p——该条早期被 7.5.24 覆盖过，上游后来
+  # 扩大了影响区间）修复线全部落在 >=8.0.0（其中 GHSA-7c32-79xj-j3jp 需 >=8.0.2），
+  # 区间内无修复版本。**不能跟 8.x**：实测 tar 8.0 起改为纯 ESM 且 t() 返回
+  # Promise（不再是可 pipeline 的 Parser 流），而 dsh-upstream-skills 的 readArchive
+  # 用 `t({ strict, onReadEntry })` + pipeline(archive, parser) 的 7.x 流式 API
+  # 消费 tar，8.x 下直接抛 `The "streams" argument must be specified`，引擎的
+  # 技能包解析功能即坏。等 dsh 上游适配 tar 8（关注 sync-dsh 每日检测）后再把本条
+  # 抬到 8.x；在那之前发版审计会剩这 22 条拦路，需走 build-release 的 dispatch
+  # skip_audit 放行。
+  protobufjs: 7.6.6 # @google/genai（dsh-llm-pi-ai → @earendil-works/pi-ai 闭包）声明
+  # ^7.6.5，区间内 patch 修复两条：GHSA-vr58-973w-rrxh（moderate，Any.fromObject 无界递归）
+  # 与 GHSA-85hq-9rm8-3w8q（low，畸形输入跨字段/消息边界解码），修复线均为 >=7.6.6。
   cross-spawn: 7.1.2 # @modelcontextprotocol/client（被上面钉 2.3.0）声明 ^7.0.5；
   # 2 条告警（critical：GHSA-ghv9-86vm-4v8m Windows 批处理命令注入），>=7.1.0 修复。
   ws: 8.23.1 # dsh-experimental-inspector 声明 ^8.21.3；GHSA-37g9-w4hg-h9qr

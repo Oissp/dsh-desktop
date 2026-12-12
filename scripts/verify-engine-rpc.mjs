@@ -6,7 +6,7 @@
 //   node scripts/verify-engine-rpc.mjs [cdp端口，默认 9222]
 //
 // 流程：经 CDP `Network.getCookies` 取引擎会话 Cookie（仅驻内存），对
-// `/api/<namespace>/<method>` 跑 modelCatalog / list / create / prompt+cancel /
+// `/api/<namespace>/<method>` 跑 models/catalog / list / create / prompt+cancel /
 // 持久化复查。wire 格式（详见 dsh-client-connection 与 dsh-api-gateway 源码）：
 // - body 是信封 {"type":"client-request","rpcId":...,"method":"<endpoint>","payload":{"args":{...}}}；
 //   payload 必须恰好含一个 plain-object 的 `args` 字段。
@@ -63,10 +63,10 @@ function check(name, cond, detail) {
   results.push({ name, pass: !!cond, detail: detail?.slice(0, 200) })
 }
 
-// 1. session/modelCatalog
+// 1. models/catalog（0.2.3-alpha.3 起从 session/modelCatalog 迁到 models Remote 命名空间）
 {
-  const res = await api('session/modelCatalog', { args: {} })
-  check('session/modelCatalog 200', res.status === 200, `${res.status} ${res.body}`)
+  const res = await api('models/catalog', { args: {} })
+  check('models/catalog 200', res.status === 200, `${res.status} ${res.body}`)
   try {
     const parsed = JSON.parse(res.body)
     const value = parsed?.result?.value
