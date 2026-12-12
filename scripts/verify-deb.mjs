@@ -9,7 +9,9 @@
  *   3. 平台纯净性：不应出现非 linux-x64 的 prebuild（arm64/win32/darwin）
  *   4. 打印体积与条目摘要
  *
- * 用法：node scripts/verify-deb.mjs [out/xxx.deb]（缺省则取 out/*.deb 第一个）
+ * 用法：node scripts/verify-deb.mjs [out/xxx.deb]
+ *   缺省取 out/ 里**当前 package.json 版本**的 .deb（避免误验上一个版本留下的旧产物）；
+ *   该版本不存在时回退到 out/*.deb 字典序第一个，并打印警告。
  */
 import { openSync, readSync, closeSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,9 +19,25 @@ import { spawnSync } from 'node:child_process'
 import { NATIVE_MODULE_FAMILIES } from './lib/native-modules.mjs'
 import { nodeBinaryRelPath } from './lib/node-runtime.mjs'
 import { TRIM_RULES, KEEP_ASSERTIONS } from './lib/deb-trim-rules.mjs'
+import { selectDeb, selectionMismatches } from './lib/deb-selection.mjs'
 
-const deb = process.argv[2]
-  ?? readdirSync('out').map((f) => `out/${f}`).filter((f) => f.endsWith('.deb')).sort()[0]
+/**
+ * 缺省产物选择：取**当前 package.json 版本**对应的那个 .deb，而不是按文件名字典序
+ * 取第一个。out/ 不是每次构建都清空，本地连续打包会留下上一个版本的 .deb——
+ * 字典序下 `1.1.11` < `1.1.12`，于是校验的是旧产物、且显示"全部通过"，新产物
+ * 实际没被验过。（CI 每次都是干净容器，碰不到；本地发版前的手工验证会中招。）
+ * 规则本身在 lib/deb-selection.mjs，可单测。
+ */
+const currentVersion = JSON.parse(readFileSync('package.json', 'utf8')).version
+const allDebs = readdirSync('out').map((f) => `out/${f}`).filter((f) => f.endsWith('.deb'))
+const deb = selectDeb(allDebs, currentVersion, process.argv[2])
+
+if (deb && selectionMismatches(allDebs, currentVersion, process.argv[2])) {
+  console.warn(
+    `  ⚠ out/ 里没有当前版本（${currentVersion}）的 .deb，回退校验 ${deb}——先跑 pnpm dist 再验`,
+  )
+  warnings++
+}
 
 if (!deb) {
   console.error('[verify-deb] 未找到 .deb 产物')
