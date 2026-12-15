@@ -26,42 +26,49 @@ minimumReleaseAge: 0
 # 下面这些包都**不是**我们的直接依赖，Dependabot 修不了：它的安全更新是
 # 「抬高一个显式声明的依赖、把修复带上来」。这两条链路上唯一的显式依赖，
 # 一个是 @deepseek-ai/dsh（在 .github/dependabot.yml 的 ignore 里，而 ignore
-# 对安全更新同样生效），另一个 electron-builder 已经是最新 —— 两个都抬不动，
-# 所以 21 条告警挂了 5 天、零 PR。`pnpm update <包名>` 也不可靠：实测只挪动了
-# sharp 与一半 js-yaml。要确定性就只能在这里钉解析结果。
+# 对安全更新同样生效），另一个 electron-builder 已经是最新 —— 两个都抬不动。
+# `pnpm update <包名>` 也不可靠，要确定性就只能在这里钉解析结果。
 #
-# 每条都落在父包**声明的区间内**（除末尾注明「背离声明区间」的几条外，
-# 其余全部如此），即「一次崭新的 pnpm install 本来就会选到的版本」，没有逆着上游改行为。
+# 每条都落在父包**声明的区间内**（除末尾注明「背离声明区间」的几条外），
+# 即「一次崭新的 pnpm install 本来就会选到的版本」，没有逆着上游改行为。
+#
+# 2026-12-15 精简：dsh 0.3.0-rc.2 闭包重构（express 全家 / @hono/node-server /
+# MCP 1.x SDK 等移出）后，逐包对照「摘掉全部钉的崭新解析」做了核实，删掉了
+# 父包已消失（ip-address / qs / hono / proxy-addr / '@modelcontextprotocol/sdk'）
+# 或区间内已自愈（fast-uri / js-yaml / axios / joi / http-cache-semantics /
+# compression / cross-spawn / ws / zod / protobufjs / brace-expansion@1/2/5 /
+# undici 三条选择器）的约 20 条钉。今后 audit 冒出新告警时，先重做同样的对照
+# 实验，确认父包还在且区间内确实无修复版，再回来加钉。
 overrides:
-  fast-uri: 3.1.9 # ajv ^3.0.1；URI scheme 伪造 / host confusion（替换旧钉 3.1.6，再 3.1.8——
-  # 两者自身现也入告警：3.1.6 authority injection via unvalidated port；3.1.8 起
-  # <3.1.9 全区间命中 GHSA-w74x-v6f9-j3xg / GHSA-wjr9-j795-jxcr / GHSA-xhq7-xmqj-769h /
-  # GHSA-333x-w4r6-6crp，2026-10-23 同批发布）
-  ip-address: 10.7.7 # express-rate-limit ^10.2.0；isLinkLocal 前缀过宽 / NAT64 分类缺失
-  # （替换旧钉 10.5.1——10.5.1 自身现也入告警 <=10.7.0：isInSubnet/isHostInSubnet 跨地址族
-  # 比较让白名单放进区间外地址、Address6 诊断串长度无上限可被超长输入拖死）
-  js-yaml: 4.3.2 # cordis-plugin-include ^4.1.0；空 merge 源把 CPU 打满（high）
-  qs: 6.17.1 # express ^6.14.0 / body-parser ^6.15.2；DoS
-  hono: 4.13.23 # @hono/node-server peer ^4 / mcp sdk ^4.11.4；查询串 / parseBody，现为
-  # jsx 边界组件不转义字符串（XSS，<4.13.7）；旧钉 4.13.5 已入告警区间
-  '@xmldom/xmldom': 0.9.12 # plist 3.1.1 声明 ^0.9.10，正好收得下（9 条告警的来源）
-  # ↓ 以下四条是 dev / 构建期闭包（不进 .deb），Dependabot 的安全更新同样开不出 PR
-  # ——父包（wait-on / app-builder-lib）都已是各自最新，抬不动；到期不修同样会一直挂告警：
-  axios: 1.22.0 # wait-on ^1.18.1；10 条告警（4 high：HTTP/2 适配器绕过 DNS/proxy、
-  # toFormData 原型污染、继承 createConnection 劫持 socket、fetch 适配器不守 maxRedirects）
-  # ↓ brace-expansion 三份副本各自按条目声明区间钉住（`{a},b}` 重写二次方复杂度，medium；
-  # 1.x/2.x 另有 2 条 high：GHSA-6j4f-fj2g-mc7p、GHSA-qhr7-859c-m2p7，均为构建期闭包）。
-  # 用 `包@主版本` 选择器逐个钉，不能写成全局 `brace-expansion: <v>`——那会把
-  # minimatch 3.1.5 的 ^1.1.7、5.1.9/9.0.9 的 ^2.0.1、10.2.6 的 ^5 全顶到同一个主版本。
-  'brace-expansion@1': 1.1.21 # minimatch 3.1.5 声明 ^1.1.7
-  'brace-expansion@2': 2.1.7 # minimatch 5.1.9 / 9.0.9 声明 ^2.0.1
-  'brace-expansion@5': 5.0.12 # minimatch 10.2.6 声明 ^5
-  # minimatch 四个副本里 10.2.6 / 9.0.9 / 5.1.9 落在 GHSA-g3hv-75wg-m249
-  # （>=7.0.0 <11.0.1，medium：globParts 放大二次方复杂度）区间内。全链只在构建期
-  # （electron-builder → app-builder-lib 的文件过滤、@electron/universal 的
-  # allowList、filelist 的 glob 匹配），不进 .deb。
-  # 用 `包@主版本` 逐个钉，理由同上：不能写全局 `minimatch: 11.0.9`——3.1.5 的
-  # ^3 收不下 11.x。11.0.x 仍是双格式（CJS + ESM）、同时导出
+  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22。截至 dsh 0.3.0-rc.2/2026-12-15，
+  # 7.5.24 是 7.x 最新版，22 条 tar 告警（21 high + 1 moderate：symlink 逃逸 /
+  # PAX 注入 / DoS）修复线全部落在 >=8.0.0，区间内无修复版本。**不能跟 8.x**：
+  # 实测 tar 8.0 起改为纯 ESM 且 t() 返回 Promise（不再是可 pipeline 的 Parser
+  # 流），而 dsh-upstream-skills 的 readArchive（lib/index.js）用
+  # `t({ strict, onReadEntry })` + pipeline(archive, parser) 的 7.x 流式 API
+  # 消费 tar，8.x 下直接抛 `The "streams" argument must be specified`，引擎的
+  # 技能包解析功能即坏。等 dsh 上游适配 tar 8（关注 sync-dsh 每日检测）后再把
+  # 本条抬到 8.x；在那之前发版审计会剩这 22 条拦路，需走 build-release 的
+  # dispatch skip_audit 放行。
+  '@modelcontextprotocol/client': 2.3.0 # dsh-mcp-client 精确锁 2.2.0（而 2.2.0 落在
+  # >=2.0.0 <2.3.0 的告警区间内，GHSA-6prh-2h8m-c8cw：MCP HTTP transport / OAuth 请求
+  # 跟随跨域重定向并重发自定义头与请求体）。实测 dsh 只 import Client /
+  # StreamableHTTPClientTransport / specTypeSchemas / StdioClientTransport 四个符号，
+  # 2.3.0 全部照旧导出；2.3.0 的实质变更就是新增 redirectPolicy 且默认收紧为
+  # 'same-origin'——即这条 GHSA 的修复本身，对 dsh 是收紧而非破坏。（背离声明区间）
+  '@modelcontextprotocol/server': 2.3.0 # dsh-cua-mcp 精确锁 2.2.0，落在
+  # >=2.0.0 <2.3.0 告警区间内：HTTP transport / server 实例串消息（GHSA-jm63-cq47-j5jp，
+  # high）、默认大小限制内的单请求校验耗尽内存（GHSA-46jr-4wx8-v453，high）、server bearer
+  # 认证接受其他服务签发的 token（GHSA-rvq5-wwqv-78pq，moderate）。实测 dsh-cua-mcp 只
+  # import Server / specTypeSchemas / StdioServerTransport 与 CallToolResult / ElicitResult 类型，
+  # 2.3.0 全部照旧导出；2.3.0 的 @modelcontextprotocol/core 与 client 侧已经在用的一致，
+  # 对 dsh 是收紧而非破坏。（背离声明区间）
+  # ↓ 构建期闭包（不进 .deb）：electron-builder → app-builder-lib 的文件过滤、
+  # @electron/universal 的 allowList、filelist 的 glob 匹配。minimatch 四个副本里
+  # 10.2.6 / 9.0.9 / 5.1.9 落在 GHSA-g3hv-75wg-m249（>=7.0.0 <11.0.1，medium：
+  # globParts 放大二次方复杂度）区间内，崭新解析仍会选中，必须继续钉。
+  # 用 `包@主版本` 逐个钉，不能写全局 `minimatch: 11.0.10`——minimatch 3.1.5 的
+  # ^3 收不下 11.x。11.0.x 是双格式（CJS + ESM）、同时导出
   # minimatch / Minimatch / match / filter / defaults，partial 与 matchBase 选项
   # 也照旧，三处调用点（app-builder-lib filter.js 的 pattern.match(path, partial)、
   # @electron/universal 的 minimatch(path, glob, {matchBase:true})、filelist 的
@@ -69,81 +76,11 @@ overrides:
   'minimatch@10': 11.0.10 # app-builder-lib 声明 ^10.2.5（同一份文件过滤逻辑）
   'minimatch@9': 11.0.10 # @electron/universal 声明 ^9.0.3（macOS asar 合并，本项目不出 mac）
   'minimatch@5': 11.0.10 # filelist 1.0.6 声明 ^5.0.1（jake → app-builder-lib）
-  # joi 18.2.9 落在 GHSA-4528-x5fx-h6hg（>=18.0.0 <18.3.1，high：
-  # string().email({multiple:true}) 的 split 二次方复杂度）区间内。wait-on 声明
-  # ^18.2.9，18.3.2 收得下。wait-on 只在 dev 链（pnpm dev:electron 等端口），且
-  # 只用 Joi.object/.array/.string/.number/.boolean/.function，不碰 email 校验；
-  # 仍是构建期闭包，不进 .deb。
-  joi: 18.3.2 # wait-on ^18.2.9
-  # ↓ 这两条父包是**精确 pin**，override 是唯一的杠杆（背离声明区间，理由见行内）：
   fflate: 0.8.3 # @deepseek-ai/libreoffice-kit 精确锁 0.8.2，且上游最新的 0.1.2
-  # 仍锁 0.8.2（畸形 ZIP64 → unzipSync 死循环）。顺带把 dsh-session-log-export
-  # 那份 0.8.3 副本合并过来，少一份重复。
+  # 仍锁 0.8.2（畸形 ZIP64 → unzipSync 死循环）。无钉会装回 0.8.2，必须钉。
+  # 顺带把 dsh-session-log-export 那份 0.8.3 副本合并过来，少一份重复。
   plist: 3.1.1 # app-builder-lib 精确锁 3.1.0，而 3.1.0 声明 xmldom ^0.8.0
-  # ——会把 xmldom 拖回不安全的 0.8.x；3.1.1 声明 ^0.9.10，才能与上面的
-  # 0.9.12 对齐（顺带把两份 plist 合并成一份）。仅在构建期解析自家 plist。
-  # ↓ dsh 0.2.1-alpha.2 闭包引入的四条安全告警，父包声明区间均收得下：
-  proxy-addr: 2.0.8 # express 5.2.1 声明 ^2.0.7；IPv4-mapped 地址 IP 欺骗（critical）
-  http-cache-semantics: 4.3.0 # cacheable-request 7/13 声明 ^4.2.0；max-stale 信息泄露（high）
-  compression: 1.8.2 # dsh-host-webserver 0.2.1-alpha.2 声明 ^1.8.1；内存 DoS（high）
-  '@modelcontextprotocol/sdk': 1.32.2 # @google/genai / pi-ai 声明 ^1.25.2；OAuth 客户端
-  # 向 MCP server 指定的授权服务器泄露凭据（high）。1.31.0 起修复，取区间内最新 1.32.2。
-  # ↓↓ 2026-10-23 那一批（8 条）——全部是 dsh 0.2.1-rc.3 闭包内**精确 pin** 的传递依赖，
-  # Dependabot 同样开不出 PR（父包 @deepseek-ai/dsh-mcp-client / 50 个 dsh-* 包 /
-  # dsh-http-proxy 都是精确 pin，唯一杠杆就是 override）。这三条都**背离声明区间**。
-  '@modelcontextprotocol/client': 2.3.0 # dsh-mcp-client 精确锁 2.2.0（而 2.2.0 落在
-  # >=2.0.0 <2.3.0 的告警区间内，GHSA-6prh-2h8m-c8cw：MCP HTTP transport / OAuth 请求
-  # 跟随跨域重定向并重发自定义头与请求体）。实测 dsh 只 import Client /
-  # StreamableHTTPClientTransport / specTypeSchemas / StdioClientTransport 四个符号，
-  # 2.3.0 全部照旧导出；2.3.0 的实质变更就是新增 redirectPolicy 且默认收紧为
-  # 'same-origin'——即这条 GHSA 的修复本身，对 dsh 是收紧而非破坏。
-  '@modelcontextprotocol/server': 2.3.0 # dsh-cua-mcp（0.2.3-alpha.1 起新引入）精确锁 2.2.0，
-  # 落在 >=2.0.0 <2.3.0 告警区间内：HTTP transport / server 实例串消息（GHSA-jm63-cq47-j5jp，
-  # high）、默认大小限制内的单请求校验耗尽内存（GHSA-46jr-4wx8-v453，high）、server bearer
-  # 认证接受其他服务签发的 token（GHSA-rvq5-wwqv-78pq，moderate）。实测 dsh-cua-mcp 只
-  # import Server / specTypeSchemas / StdioServerTransport 与 CallToolResult / ElicitResult 类型，
-  # 2.3.0 全部照旧导出；2.3.0 的 @modelcontextprotocol/core 与 client 侧已经在用的一致，
-  # 对 dsh 是收紧而非破坏。
-  zod: 4.6.7 # 50 个 dsh-* 包精确 pin 4.4.3（另有 4 个包声明 ^4.4.3）。4.4.3 命中
-  # GHSA-mrhx-c7xc-m3w5（high, CVSS 7.5：超长 constrained collection 校验耗内存）。
-  # 只做同主版本 minor 抬升 4.4.3 → 4.6.7，未跨大版本。
-  # ↓ undici 三条链路，按 **父包** 选择器钉，不能用 `undici@<主版本>`。
-  # 主版本选择器看着更自然，但它挑的是所有落在该主版本范围内的解析结果，
-  # 包括 openai 那条 **peerDependencies `>=5 <9`** —— openai 的 undici 是可选的
-  # peer，由 pnpm 的 peer 解析决定指向哪份副本。实测：只加 `undici@7` 会让
-  # openai 的 peer 从 8.12.3 掉到 7.30.1（跨主版本降级，且它会 `import
-  # { Agent, ProxyAgent } from 'undici'`）；同时加 `undici@6` 则会掉到 6.29.1。
-  # 父包选择器只改自己那条边，openai 继续用 dsh 闭包里的 8.14.0：
-  'node-gyp>undici': 6.29.1 # electron-builder → app-builder-lib → @electron/rebuild
-  # → node-gyp 12.4.0 声明 ^6.25.0。dev-only 构建期闭包，不进 .deb，但 Dependabot
-  # 会扫 lockfile 里解析出的 6.28.1。6.29.1 是 6.x 的修复线：content-encodings
-  # 未处理错误 DoS（high, >=6.23.0 <6.29.1）+ EventSource 无界内存
-  # （moderate, >=6.5.0）。落在 ^6.25.0 内。
-  '@electron/get>undici': 7.30.1 # electron 45 → @electron/get 5.1.0 的
-  # optionalDependencies 声明 ^7.24.4（下载器，构建期闭包，不进 .deb）。7.29.1
-  # 命中三条：content-encodings DoS（high, >=7.18.0）、EventSource 无界内存
-  # （>=7.0.0）、SRI 非小写算法令牌绕过（>=7.15.0）。7.30.1 全部修复，落在 ^7.24.4 内。
-  'undici@8': 8.14.0 # dsh-http-proxy / dsh-web-fetch-http 精确锁 8.11.2，落在
-  # >=8.0.0 <8.12.2 区间（1 high + 2 moderate：未处理 content-encodings 错误 DoS、
-  # 无界内存 DoS、SRI 非 loopback 绕过）。openai 通过 peerDependencies 声明
-  # `>=5 <9`，8.14.0 在区间内。8.12.2 起已修，取区间内最新 8.14.0。
-  # ↓↓ 2026-12-02 那一批（23 条）——tar 20 条 + cross-spawn 2 条 + ws 1 条，全部落在
-  # dsh 出厂闭包内。cross-spawn / ws 可在父包声明区间内修复；tar 则不能。
-  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22。截至 dsh 0.3.0-alpha.1/2026-12-12，
-  # 7.5.24 是 7.x 最新版，22 条 tar 告警（21 high + 1 moderate：symlink 逃逸 /
-  # PAX 注入 / DoS，含 GHSA-p96f-8xj2-g85p——该条早期被 7.5.24 覆盖过，上游后来
-  # 扩大了影响区间）修复线全部落在 >=8.0.0（其中 GHSA-7c32-79xj-j3jp 需 >=8.0.2），
-  # 区间内无修复版本。**不能跟 8.x**：实测 tar 8.0 起改为纯 ESM 且 t() 返回
-  # Promise（不再是可 pipeline 的 Parser 流），而 dsh-upstream-skills 的 readArchive
-  # 用 `t({ strict, onReadEntry })` + pipeline(archive, parser) 的 7.x 流式 API
-  # 消费 tar，8.x 下直接抛 `The "streams" argument must be specified`，引擎的
-  # 技能包解析功能即坏。等 dsh 上游适配 tar 8（关注 sync-dsh 每日检测）后再把本条
-  # 抬到 8.x；在那之前发版审计会剩这 22 条拦路，需走 build-release 的 dispatch
-  # skip_audit 放行。
-  protobufjs: 7.6.6 # @google/genai（dsh-llm-pi-ai → @earendil-works/pi-ai 闭包）声明
-  # ^7.6.5，区间内 patch 修复两条：GHSA-vr58-973w-rrxh（moderate，Any.fromObject 无界递归）
-  # 与 GHSA-85hq-9rm8-3w8q（low，畸形输入跨字段/消息边界解码），修复线均为 >=7.6.6。
-  cross-spawn: 7.1.2 # @modelcontextprotocol/client（被上面钉 2.3.0）声明 ^7.0.5；
-  # 2 条告警（critical：GHSA-ghv9-86vm-4v8m Windows 批处理命令注入），>=7.1.0 修复。
-  ws: 8.23.1 # dsh-experimental-inspector 声明 ^8.21.3；GHSA-37g9-w4hg-h9qr
-  # （high：自动 pong 无界内存 DoS），>=8.23.0 修复。
+  # ——会把 xmldom 拖回 0.8.x 旧线；3.1.1 声明 ^0.9.10，才能与下面的 0.9.12
+  # 对齐（顺带把两份 plist 合并成一份）。仅在构建期解析自家 plist。（背离声明区间）
+  '@xmldom/xmldom': 0.9.12 # plist 3.1.1 声明 ^0.9.10，正好收得下；防御性钉住
+  # 0.9 修复线，防止未来闭包变化把 xmldom 拖回 0.8.x。
