@@ -84,3 +84,11 @@ overrides:
   # 对齐（顺带把两份 plist 合并成一份）。仅在构建期解析自家 plist。（背离声明区间）
   '@xmldom/xmldom': 0.9.12 # plist 3.1.1 声明 ^0.9.10，正好收得下；防御性钉住
   # 0.9 修复线，防止未来闭包变化把 xmldom 拖回 0.8.x。
+  # ↓ 2026-12-15 新披露（GHSA-rfgr-cjwv-66j6 / CVE-2026-137201，moderate：range
+  # 解析对超长 `v`/`=` 序列二次方复杂度）。electron-updater 声明 ~7.7.3（解析到
+  # 7.7.4，生产闭包），其余声明 ^7 区间的包同理；7.8.6 是 7.x 修复版。
+  # 用 `semver@7` 选择器只钉 7.x，不能写全局 `semver: 7.8.6`——那会把
+  # 5.7.2 / 6.3.1 的旧主版本副本一并顶到 7.x。
+  # 对 electron-updater 是背离 `~7.7.3` 区间的定向抬升，但 semver 7.8.6 未改公开
+  # API，electron-updater 只调用 valid/parse/compare 等稳定入口。
+  'semver@7': 7.8.6
