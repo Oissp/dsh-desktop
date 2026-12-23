@@ -9,7 +9,7 @@
   "homepage": "https://github.com/Oissp/dsh-desktop",
   "private": true,
   "desktopName": "com.dsh.desktop.desktop",
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "concurrently -k -n renderer,electron -c cyan,magenta \"pnpm dev:renderer\" \"pnpm dev:electron\"",
     "dev:renderer": "vite",
