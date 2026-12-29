@@ -6,7 +6,7 @@ DSH Desktop 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 
 ## 功能
 
-- 内置 `@deepseek-ai/dsh`（0.4.0-rc.1），首次初始化后即可使用。界面为官方 Web UI：流式回复、思考过程、工作区、模型与会话管理、归档会话三态筛选（隐藏已归档 / 全部对话 / 仅显示已归档）
+- 内置 `@deepseek-ai/dsh`（0.4.1-alpha.1），首次初始化后即可使用。界面为官方 Web UI：流式回复、思考过程、工作区、模型与会话管理、归档会话三态筛选（隐藏已归档 / 全部对话 / 仅显示已归档）
 - 自动启动并托管 dsh 引擎；引擎崩溃后进入恢复模式，可回滚到上次良好配置或重启内核
 - 凭证经 Electron `safeStorage` 加密保存；启用 CSP、导航限制与单实例锁
 - 稳定性：崩溃环检测、配置快照回滚、托盘常驻、日志落盘
@@ -32,7 +32,7 @@ DSH Desktop 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 
 开发与构建环境：
 
-- Node.js `^24.22.3 || >=26.13.1`（与 `engines` 一致；dsh 0.4.0-rc.1 沿用此下限。24.22.3 是内置 undici 首次包含 2026-11 安全修复的版本，引擎闭包同时用到 `Promise.try`、`RegExp.escape`、`Math.sumPrecise` 等 Node 24 API）
+- Node.js `^24.22.3 || >=26.13.1`（与 `engines` 一致；dsh 0.4.1-alpha.1 沿用此下限。24.22.3 是内置 undici 首次包含 2026-11 安全修复的版本，引擎闭包同时用到 `Promise.try`、`RegExp.escape`、`Math.sumPrecise` 等 Node 24 API）
 - pnpm `>=12.15.0`（`packageManager` 为 `pnpm@12.30.1`；推荐通过 Corepack 管理）
 
 ```bash
@@ -86,7 +86,7 @@ build/      应用图标、托盘图标与品牌 SVG
 | `shared/` | 两侧 | 两者皆是 | — |
 | `scripts/` | 构建 / CI（不入产物） | 不在 tsconfig 内，由 Vitest 直接跑 | — |
 
-两个 tsconfig 均以 `ES2024` 为目标与 `lib`。打包后的应用由 Electron 45.8.1（内置 Node 24.24.0 / Chromium 156）承载界面，引擎子进程由捆绑的 Node 24.22.3 启动；开发环境使用当前 Node（最低要求同 `engines`）。运行时版本由 `package.json` / `scripts/lib/node-runtime.mjs` 固定，没有用户环境兼容矩阵；渲染层 `target` 只影响类型检查，实际转译由 Vite（oxc / Rolldown）按默认浏览器基线完成。
+两个 tsconfig 均以 `ES2024` 为目标与 `lib`。打包后的应用由 Electron 45.8.2（内置 Node 24.24.0 / Chromium 156）承载界面，引擎子进程由捆绑的 Node 24.22.3 启动；开发环境使用当前 Node（最低要求同 `engines`）。运行时版本由 `package.json` / `scripts/lib/node-runtime.mjs` 固定，没有用户环境兼容矩阵；渲染层 `target` 只影响类型检查，实际转译由 Vite（oxc / Rolldown）按默认浏览器基线完成。
 
 ### 关键原则：adapter 是隔离边界
 
