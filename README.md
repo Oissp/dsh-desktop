@@ -134,14 +134,14 @@ xvfb-run -a node scripts/smoke-test.mjs out/linux-unpacked
 升级 dsh 后追加真引擎端到端冒烟（单元测试 mock 传输层，测不出真实 wire 协议，此步骤不可省略）：
 
 ```bash
-# 先启动应用并等待主窗口切到官方 Web UI（无桌面环境时可在前面加 xvfb-run -a；容器内无特权时加 --no-sandbox）
+# 先启动应用（无桌面环境时可在前面加 xvfb-run -a；容器内无特权时加 --no-sandbox）
 npx electron . --remote-debugging-port=9222
 
-# 另开终端：
+# 另开终端；脚本会自己等引擎 UI 稳定，不必掐时间：
 node scripts/verify-engine-rpc.mjs
 ```
 
-脚本经 CDP 读取引擎会话 Cookie，对 `/api` 验证 `models/catalog`、`session/list`、`session/create`、`session/prompt` + `session/cancel` 与持久化复查。
+脚本先等引擎 UI 页面出现并稳定（首启会先跑一次 profile 初始化的"预热"引擎，随后换端口重启，直接取第一个页面会抓到那个已关闭的端口），再经 CDP 读取引擎会话 Cookie，对 `/api` 验证 `models/catalog`、`session/list`、`session/create`、`session/prompt` + `session/cancel` 与持久化复查；等待超过 180 秒仍未就绪则以退出码 2 结束并给出提示。
 
 `verify-deb.mjs` 检查五类内容，任一不满足即非零退出：**magic bytes**（合法 ar 归档且首个成员为 `debian-binary`）、**关键运行时路径**（`@deepseek-ai/` 闭包、koffi / node-addon-system 原生二进制、主可执行文件、捆绑 Node）、**平台纯净性**（无非 `linux-x64` prebuild 泄入）、**产物裁剪**（上表各项确实没进包，且反向确认目标平台的 `pty.node` 未被误伤）、**桌面集成与标识**（`.desktop` 文件名与 `StartupWMClass` 对齐 `desktopName`，并校验 hicolor 图标尺寸）。
 

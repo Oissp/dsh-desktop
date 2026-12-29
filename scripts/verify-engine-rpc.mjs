@@ -2,7 +2,7 @@
 //
 // 前置：先启动真实桌面应用（不要裸 spawn `dsh web`，脱离 Electron 时 /api 路由挂不出来）：
 //   npx electron . --remote-debugging-port=9222
-// 等主窗口切到官方 Web UI 后运行：
+// 然后运行（脚本会自己等引擎 UI 稳定，不必手动掐时间）：
 //   node scripts/verify-engine-rpc.mjs [cdp端口，默认 9222]
 //
 // 流程：经 CDP `Network.getCookies` 取引擎会话 Cookie（仅驻内存），对
@@ -13,11 +13,81 @@
 // - RPC 错误同样返回 HTTP 200（result.ok=false），必须检查 body 而非状态码。
 
 const CDP_PORT = Number(process.argv[2]) || 9222
+const CDP_BASE = `http://127.0.0.1:${CDP_PORT}`
 
-const targets = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json`)).json()
-const page = targets.find((t) => t.type === 'page' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(t.url))
+/** 等引擎 UI 稳定的上限。首启要跑一次 profile 初始化，慢盘上可能需要一两分钟。 */
+const WAIT_TIMEOUT_MS = 180_000
+/** 探测间隔：相邻两次都看到同一地址且能连通，才认为它不再漂移。 */
+const POLL_MS = 1_500
+/** 引擎 UI 的页面地址形态（不含 query）。 */
+const ENGINE_PAGE = /^http:\/\/127\.0\.0\.1:\d+\/$/
+
+/** 是否见过预热地址（用于超时提示）。 */
+let sawPriming = false
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** 读 CDP 目标列表；CDP 尚未起来（应用没启动）返回 null。 */
+async function fetchTargets() {
+  try {
+    const res = await fetch(`${CDP_BASE}/json`, { signal: AbortSignal.timeout(2_000) })
+    return res.ok ? await res.json() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 该地址的引擎是否已在监听。未带会话 Cookie 时 `/` 返回 401，这同样说明
+ * 服务活着——只要不是连接被拒就算就绪，故不检查状态码。
+ */
+async function engineResponds(url) {
+  try {
+    await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(2_000) })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 等引擎 UI 页面出现并稳定，返回该页面目标。
+ *
+ * 为什么需要等待：首次启动时主进程会先跑一次"预热"引擎把 profile 初始化好，
+ * 窗口先加载它的 `/?token=…`，随后该进程被停掉、换一个新端口重新启动。直接取
+ * 第一个页面目标会抓到那个已关闭的预热端口（ECONNREFUSED），把一次成功的升级
+ * 误判成失败。这里只认**不带 query** 的地址（带 `?token=` 的是预热端口），并要求
+ * 连续两次探测到同一地址且能连通，才认为端口不再漂移。
+ */
+async function waitForStableEnginePage() {
+  const deadline = Date.now() + WAIT_TIMEOUT_MS
+  let lastUrl = null
+  while (Date.now() < deadline) {
+    const targets = await fetchTargets()
+    if (targets !== null) {
+      const pages = targets.filter((t) => t.type === 'page')
+      if (pages.some((t) => t.url.includes('?token='))) sawPriming = true
+      const page = pages.find((t) => ENGINE_PAGE.test(t.url))
+      if (page !== undefined && lastUrl === page.url && (await engineResponds(page.url))) {
+        return page
+      }
+      lastUrl = page === undefined ? null : page.url
+    } else {
+      lastUrl = null
+    }
+    await sleep(POLL_MS)
+  }
+  return null
+}
+
+const page = await waitForStableEnginePage()
 if (!page) {
-  console.error(`未找到引擎 UI 页面目标（CDP ${CDP_PORT}）。请先启动应用：npx electron . --remote-debugging-port=${CDP_PORT}`)
+  console.error(`等待引擎 UI 就绪超时（CDP ${CDP_PORT}，${WAIT_TIMEOUT_MS / 1000}s）。`)
+  console.error(`请确认应用已启动：npx electron . --remote-debugging-port=${CDP_PORT}`)
+  if (sawPriming) {
+    console.error('（窗口曾停在首启预热的 ?token= 地址上：那是初始化 profile 的一次性引擎，')
+    console.error('  随后会换端口重启；若始终不出现新端口，请检查应用日志里的引擎启动错误。）')
+  }
   process.exit(2)
 }
 const ENGINE = new URL(page.url).origin
