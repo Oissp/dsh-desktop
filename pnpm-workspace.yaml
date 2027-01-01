@@ -40,15 +40,15 @@ minimumReleaseAge: 0
 # undici 三条选择器）的约 20 条钉。今后 audit 冒出新告警时，先重做同样的对照
 # 实验，确认父包还在且区间内确实无修复版，再回来加钉。
 overrides:
-  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22。截至 dsh 0.3.0-rc.2/2026-12-15，
-  # 7.5.24 是 7.x 最新版，22 条 tar 告警（21 high + 1 moderate：symlink 逃逸 /
-  # PAX 注入 / DoS）修复线全部落在 >=8.0.0，区间内无修复版本。**不能跟 8.x**：
+  tar: 7.5.24 # dsh-upstream-skills 声明 ^7.5.22。截至 dsh 0.4.1-alpha.2/2027-01-01，
+  # 7.5.24 是 7.x 最新版，33 条 tar 告警（21 high + 8 moderate + 4 low：symlink 逃逸 /
+  # PAX 注入 / DoS / 解析差分）修复线全部落在 >=8.0.0（部分需 >=8.2.1），区间内无修复版本。**不能跟 8.x**：
   # 实测 tar 8.0 起改为纯 ESM 且 t() 返回 Promise（不再是可 pipeline 的 Parser
   # 流），而 dsh-upstream-skills 的 readArchive（lib/index.js）用
   # `t({ strict, onReadEntry })` + pipeline(archive, parser) 的 7.x 流式 API
   # 消费 tar，8.x 下直接抛 `The "streams" argument must be specified`，引擎的
   # 技能包解析功能即坏。等 dsh 上游适配 tar 8（关注 sync-dsh 每日检测）后再把
-  # 本条抬到 8.x；在那之前发版审计会剩这 22 条拦路，需走 build-release 的
+  # 本条抬到 8.x；在那之前发版审计会剩这 33 条拦路，需走 build-release 的
   # dispatch skip_audit 放行。
   '@modelcontextprotocol/client': 2.3.0 # dsh-mcp-client 精确锁 2.2.0（而 2.2.0 落在
   # >=2.0.0 <2.3.0 的告警区间内，GHSA-6prh-2h8m-c8cw：MCP HTTP transport / OAuth 请求
