@@ -73,9 +73,9 @@ overrides:
   # 也照旧，三处调用点（app-builder-lib filter.js 的 pattern.match(path, partial)、
   # @electron/universal 的 minimatch(path, glob, {matchBase:true})、filelist 的
   # minimatch.match(files, pat)）全部兼容。
-  'minimatch@10': 11.0.10 # app-builder-lib 声明 ^10.2.5（同一份文件过滤逻辑）
-  'minimatch@9': 11.0.10 # @electron/universal 声明 ^9.0.3（macOS asar 合并，本项目不出 mac）
-  'minimatch@5': 11.0.10 # filelist 1.0.6 声明 ^5.0.1（jake → app-builder-lib）
+  'minimatch@10': 11.0.33 # app-builder-lib 声明 ^10.2.5（同一份文件过滤逻辑）
+  'minimatch@9': 11.0.33 # @electron/universal 声明 ^9.0.3（macOS asar 合并，本项目不出 mac）
+  'minimatch@5': 11.0.33 # filelist 1.0.6 声明 ^5.0.1（jake → app-builder-lib）
   fflate: 0.8.3 # @deepseek-ai/libreoffice-kit 精确锁 0.8.2，且上游最新的 0.1.2
   # 仍锁 0.8.2（畸形 ZIP64 → unzipSync 死循环）。无钉会装回 0.8.2，必须钉。
   # 顺带把 dsh-session-log-export 那份 0.8.3 副本合并过来，少一份重复。
